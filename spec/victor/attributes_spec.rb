@@ -37,6 +37,20 @@ describe Victor::Attributes do
       attrs = { 'data_raw' => 'value' }
       expect(subject.to_s).to eq 'data-raw="value"'
     end
+
+    it 'renders inside a Ractor' do
+      ractor = Ractor.new { Victor::Attributes.new(stroke_width: 1, fill: 'red').to_s }
+      result = ractor.respond_to?(:value) ? ractor.value : ractor.take
+      expect(result).to eq 'stroke-width="1" fill="red"'
+    end
+
+    it 'caps the dashed key cache' do
+      stub_const 'Victor::Attributes::DASHED_KEYS_LIMIT', 2
+      stub_const 'Victor::Attributes::DASHED_KEYS', {}
+      attrs = { a_b: 1, c_d: 2, e_f: 3 }
+      expect(subject.to_s).to eq 'a-b="1" c-d="2" e-f="3"'
+      expect(Victor::Attributes::DASHED_KEYS.keys).to eq %i[a_b c_d]
+    end
   end
 
   describe '#to_style' do
